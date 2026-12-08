@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --color-ink: #06130e;
+  --color-forest: #0d3526;
+  --color-moss: #1f5e45;
+  --color-fern: #3f8a64;
+  --color-sage: #a9c7b3;
+  --color-mist: #e7f0ea;
+  --color-paper: #f4f7f3;
+  --color-leaf: #b6e36b;
+  /* Themeable roles (swapped in dark mode) */
+  --color-page: #f4f7f3;
+  --color-card: #ffffff;
+  --color-soft: #e7f0ea;
+  --color-head: #0d3526;
+  --color-body: #06130e;
+  --color-sub: #1f5e45;
+  --color-faint: #3f8a64;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-page: #08150f;
+  --color-card: #10271c;
+  --color-soft: #183a2a;
+  --color-head: #e7f0ea;
+  --color-body: #e3eee7;
+  --color-sub: #a9d4b9;
+  --color-faint: #7fb597;
+}
+
+@layer base {
+  html, body { max-width: 100%; overflow-x: clip; }
+  img, video, svg { max-width: 100%; }
+  .grid > * { min-width: 0; }
+  input, select, textarea { min-width: 0; max-width: 100%; }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-fern) 55%, transparent) transparent; }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-fern) 55%, transparent); border-radius: 9999px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  button, [role=button], [role=switch], [role=radio], a, select, summary, label[for], input[type=file], input[type=checkbox], input[type=date], input[type=datetime-local] { cursor: pointer; }
+  button:disabled, .btn:disabled { cursor: not-allowed; }
+}
+body { @apply bg-page font-sans text-body antialiased; }
+:focus-visible { outline: 2px solid var(--color-fern); outline-offset: 2px; }
+
+.input { @apply w-full rounded-xl border border-sage/60 bg-card px-4 py-3 text-sm text-body outline-none transition focus:border-fern focus:ring-4 focus:ring-fern/15; }
+.input::placeholder { color: var(--color-faint); opacity: .7; }
+/* Dropdowns: custom arrow with proper spacing */
+select.input {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f8a64' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem;
+}
+select.input option { background: var(--color-card); color: var(--color-body); }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50; }
+.btn-primary { @apply bg-forest text-mist hover:bg-moss; }
+html.dark .btn-primary { background: var(--color-leaf); color: var(--color-ink); }
+html.dark .btn-primary:hover { background: #c9ee8c; }
+.btn-ghost { @apply text-sub hover:bg-soft; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
