@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Eye, History, KeyRound } from 'lucide-react';
+import { Bell, Eye, History, KeyRound, MessageSquareLock } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, fmt, useMe } from '../lib/api.js';
 import { useInfiniteList } from '../lib/hooks.js';
@@ -56,6 +56,23 @@ export function NotificationsSection() {
         {rows.map(([t, d, v, fn, off]) => <li key={t} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="text-sm font-semibold">{t}</p><p className="text-xs text-faint">{d}</p></div><Switch on={v} onChange={fn} label={t} disabled={off} /></li>)}
       </ul>
       {push.data && <button className="btn btn-ghost mt-3 border border-sage/60 !py-2" onClick={test}><Bell size={15} /> Send a test notification</button>}
+    </Section>
+  );
+}
+
+export function PrivacySection() {
+  const { data: me } = useMe(), qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (allowStudents) => api('/chat/settings', { method: 'PATCH', body: { allowStudents } }),
+    onSuccess: (u) => { qc.setQueryData(['me'], u); toast.success(u.allowStudentMessages ? 'Students can message you' : 'Students can no longer message you'); },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Section icon={MessageSquareLock} title="Messages privacy" subtitle="Who can start a chat with you">
+      <div className="flex items-center justify-between gap-4">
+        <div><p className="text-sm font-semibold">Allow messages from other students</p><p className="text-xs text-faint">When off, students see that you are not accepting their messages. Employees and admins can always message you. Group invitations still ask you first.</p></div>
+        <Switch on={me.allowStudentMessages !== false} onChange={(v) => m.mutate(v)} label="Allow messages from students" disabled={m.isPending} />
+      </div>
     </Section>
   );
 }

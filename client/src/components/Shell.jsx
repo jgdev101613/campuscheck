@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { api, isAdmin, useMe } from '../lib/api.js';
 import { applyTheme } from '../lib/theme.jsx';
 import { useRealtime, useUnread } from '../lib/announce.js';
+import { useChatSocket, useChatUnread } from '../lib/chat.js';
 import { Avatar, Logo } from './ui.jsx';
 
 function UserPopover({ me, open, onClose, className }) {
@@ -39,11 +40,14 @@ export default function Shell({ items }) {
   const loc = useLocation();
   const unread = useUnread();
   useRealtime(me);
+  const chatOn = me.role !== 'superadmin';
+  useChatSocket(me, chatOn);
+  const chatUnread = useChatUnread(chatOn);
   useEffect(() => { const t = me.preferences?.theme; if (t && t !== (document.documentElement.classList.contains('dark') ? 'dark' : 'light')) applyTheme(t); }, [me.preferences?.theme]); // eslint-disable-line
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   const spring = { type: 'spring', damping: 28, stiffness: 340 };
-  const badge = (it) => it.to.endsWith('announcements') && unread > 0 ? <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4 text-white">{unread > 99 ? '99+' : unread}</span> : null;
+  const badge = (it) => { const n = it.to.endsWith('announcements') ? unread : it.to.endsWith('messages') ? chatUnread : 0; return n > 0 ? <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4 text-white">{n > 99 ? '99+' : n}</span> : null; };
 
   return (
     <div className="min-h-screen overflow-x-clip lg:flex">

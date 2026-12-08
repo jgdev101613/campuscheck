@@ -50,6 +50,15 @@ The reader is captured invisibly. The superadmin can switch on **Testing mode** 
   3. Each user turns it on in Settings > Notifications and allows the browser permission. On iPhone the app must be added to the Home Screen first.
 - Email notifications are not active yet.
 
+## Messages
+Direct and group chats over WebSockets (`/ws`, same server and URL, so no extra setup on Render). Text only: no photos, videos or files.
+- Search people by name or school ID. Messages can be edited, deleted (unsent for everyone) and reacted to. Newest messages are at the bottom and older ones load as you scroll up.
+- Group chats work by invitation: invited people accept or reject first.
+- Deleting a conversation only removes it from your side.
+- Settings > Messages privacy: turn off messages from students. Employees and admins can still message you, and students see that you are not accepting messages.
+- Admins and the superadmin can open every conversation (Messages > All conversations), including deleted and edited messages. Users are warned about this.
+- The superadmin only monitors and does not chat. Active/offline badges come from open sessions.
+
 ## Admin ID cards
 Admins can have an ID card and their own attendance (Dashboard, My Attendance). Only the superadmin can register, renew or remove an admin's card. Card numbers are shown only on admin and superadmin pages.
 

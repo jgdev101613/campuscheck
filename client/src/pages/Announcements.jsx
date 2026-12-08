@@ -17,9 +17,9 @@ export default function Announcements() {
   const { data: count } = useQuery({ queryKey: ['ann', 'count'], queryFn: () => api('/announcements/unread-count'), select: (d) => d.count });
   const refresh = () => qc.invalidateQueries({ queryKey: ['ann'] });
 
-  const read = useMutation({ mutationFn: (id) => api(`/announcements/${id}/read`, { method: 'POST' }), onSuccess: (a) => { setOpen((o) => (o?._id === a._id ? a : o)); refresh(); } });
-  const react = useMutation({ mutationFn: ({ id, type }) => api(`/announcements/${id}/react`, { method: 'POST', body: { type } }), onSuccess: (a) => { setOpen((o) => (o?._id === a._id ? a : o)); refresh(); } });
-  const del = useMutation({ mutationFn: (id) => api('/announcements/' + id, { method: 'DELETE' }), onSuccess: () => { refresh(); toast.success('Announcement deleted'); } });
+  const read = useMutation({ meta: { silent: true }, mutationFn: (id) => api(`/announcements/${id}/read`, { method: 'POST' }), onSuccess: (a) => { setOpen((o) => (o?._id === a._id ? a : o)); refresh(); } });
+  const react = useMutation({ meta: { silent: true }, mutationFn: ({ id, type }) => api(`/announcements/${id}/react`, { method: 'POST', body: { type } }), onSuccess: (a) => { setOpen((o) => (o?._id === a._id ? a : o)); refresh(); } });
+  const del = useMutation({ meta: { silent: true }, mutationFn: (id) => api('/announcements/' + id, { method: 'DELETE' }), onSuccess: () => { refresh(); toast.success('Announcement deleted'); } });
 
   const show = (a) => { setOpen(a); if (!a.read) read.mutate(a._id); };
   const live = open && (items.find((x) => x._id === open._id) || open); // keeps reactions live while the big view is open
@@ -78,6 +78,7 @@ function Form({ rec, onClose, onSaved }) {
   const [f, setF] = useState({ title: '', body: '' });
   useEffect(() => { if (rec) setF({ title: rec.title, body: rec.body }); }, [rec]);
   const m = useMutation({
+    meta: { silent: true },
     mutationFn: () => (isNew ? api('/announcements', { method: 'POST', body: f }) : api('/announcements/' + rec._id, { method: 'PATCH', body: f })),
     onSuccess: () => { onSaved(); onClose(); toast.success(isNew ? 'Announcement sent to everyone' : 'Announcement updated'); },
   });

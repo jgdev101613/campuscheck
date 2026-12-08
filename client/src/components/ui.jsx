@@ -232,7 +232,10 @@ export const ListSkeleton = ({ rows = 4, h = "h-20" }) => (
 
 // Thin loading bar at the very top, shown while anything is loading or saving
 export function TopBar() {
-  const busy = useIsFetching() + useIsMutating() > 0;
+  const busy =
+    useIsFetching({ predicate: (q) => q.state.data === undefined }) +
+      useIsMutating({ predicate: (m) => !m.options.meta?.silent }) >
+    0;
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (busy) {

@@ -25,6 +25,8 @@ const userSchema = new Schema({
   motherName: { type: String, default: '' },
   fatherName: { type: String, default: '' },
   preferences: { type: Schema.Types.Mixed, default: {} },
+  allowStudentMessages: { type: Boolean, default: true }, // students can't message this user when false (employees and admins always can)
+  lastActiveAt: { type: Date },
   extra: { type: Map, of: String, default: {} },
 }, { timestamps: true });
 
@@ -67,3 +69,33 @@ export async function getAcademic() {
 }
 export const systemOf = (u, ac) => (u.role === 'employee' ? ac.employeeSystem : u.role === 'student' ? ac.levelSystems[u.level] || 'semester' : null);
 export const currentFor = (u, ac) => { const s = systemOf(u, ac); return s ? ac.current[s] : ''; };
+
+/* ---------- messaging ---------- */
+const memberSchema = new Schema({
+  user: { type: String, required: true },
+  state: { type: String, enum: ['active', 'invited', 'declined'], default: 'active' },
+  role: { type: String, default: 'member' },
+  hidden: { type: Boolean, default: false }, // "deleted" on this person's side only
+  deletedAt: Date, // messages before this are hidden for them
+  lastReadAt: { type: Date, default: () => new Date(0) },
+  invitedBy: String,
+}, { _id: false });
+export const Conversation = model('Conversation', new Schema({
+  type: { type: String, enum: ['private', 'group'], required: true },
+  title: String, createdBy: String,
+  pairKey: { type: String, unique: true, sparse: true },
+  members: [memberSchema],
+  lastMessageAt: { type: Date, default: Date.now, index: true },
+  last: { id: String, text: String, sender: String, deleted: Boolean },
+}, { timestamps: true }));
+const messageSchema = new Schema({
+  conv: { type: Schema.Types.ObjectId, ref: 'Conversation', required: true },
+  sender: { type: String, required: true },
+  text: { type: String, required: true },
+  reactions: { type: [new Schema({ user: String, type: String }, { _id: false })], default: [] },
+  history: { type: [new Schema({ text: String, at: Date }, { _id: false })], default: [] }, // earlier versions, visible to admins
+  editedAt: Date,
+  deleted: { type: Boolean, default: false }, // unsent: hidden from members, kept for admins
+}, { timestamps: true });
+messageSchema.index({ conv: 1, _id: -1 });
+export const Message = model('Message', messageSchema);

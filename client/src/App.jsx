@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CalendarDays, UserRound, Settings as Cog, Users, Clock, Megaphone, ScanLine } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, UserRound, Settings as Cog, Users, Clock, Megaphone, ScanLine, MessageCircle } from 'lucide-react';
 import { isAdmin, useMe } from './lib/api.js';
 import Shell from './components/Shell.jsx';
 import { Skeleton, TopBar } from './components/ui.jsx';
@@ -10,6 +10,7 @@ import MyAttendance from './pages/user/Attendance.jsx';
 import Profile from './pages/user/Profile.jsx';
 import Settings from './pages/Settings.jsx';
 import Announcements from './pages/Announcements.jsx';
+import Messages from './pages/Messages.jsx';
 import AdminUsers from './pages/admin/Users.jsx';
 import UserDetail from './pages/admin/UserDetail.jsx';
 import IdCards from './pages/admin/IdCards.jsx';
@@ -19,6 +20,7 @@ const USER_NAV = [
   { to: '/app', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/app/attendance', icon: CalendarDays, label: 'Attendance' },
   { to: '/app/announcements', icon: Megaphone, label: 'News' },
+  { to: '/app/messages', icon: MessageCircle, label: 'Messages' },
   { to: '/app/profile', icon: UserRound, label: 'Profile' },
   { to: '/app/settings', icon: Cog, label: 'Settings' },
 ];
@@ -29,6 +31,7 @@ const ADMIN_NAV = [
   { to: '/admin/records', icon: Clock, label: 'Records' },
   { to: '/admin/cards', icon: ScanLine, label: 'ID Cards' },
   { to: '/admin/announcements', icon: Megaphone, label: 'News' },
+  { to: '/admin/messages', icon: MessageCircle, label: 'Messages' },
   { to: '/admin/settings', icon: Cog, label: 'Settings' },
 ];
 // The superadmin has no ID card or attendance of their own
@@ -70,6 +73,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="attendance" element={<MyAttendance />} />
           <Route path="announcements" element={<Announcements />} />
+          <Route path="messages" element={<Messages />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
         </Route>
@@ -81,6 +85,7 @@ export default function App() {
           <Route path="records" element={<AdminAttendance />} />
           <Route path="cards" element={<IdCards />} />
           <Route path="announcements" element={<Announcements />} />
+          <Route path="messages" element={<Messages />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
         </Route>

@@ -1,6 +1,6 @@
 import { isAdmin, useMe } from '../lib/api.js';
 import { Page } from '../components/ui.jsx';
-import { LogsSection, NotificationsSection, PreferencesSection, SecuritySection } from '../components/SettingsSections.jsx';
+import { LogsSection, NotificationsSection, PreferencesSection, PrivacySection, SecuritySection } from '../components/SettingsSections.jsx';
 import { AcademicSection, DataSection, TestingSection } from '../components/AdminSections.jsx';
 
 export default function Settings() {
@@ -13,6 +13,7 @@ export default function Settings() {
         {me.role === 'superadmin' && <TestingSection />}
         <PreferencesSection admin={me.role === 'superadmin'} />
         {me.role !== 'superadmin' && <NotificationsSection />}
+        {me.role !== 'superadmin' && <PrivacySection />}
         <SecuritySection />
         <LogsSection />
       </div>
