@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useMe } from '../../lib/api.js';
+import { useConfirm } from '../Confirm.jsx';
 import { ArrowRight, Search, Trash2, UsersRound } from 'lucide-react';
 import { api, fmt, qs } from '../../lib/api.js';
 import { useDebounced, useInfiniteList } from '../../lib/hooks.js';
@@ -10,6 +13,11 @@ import { GroupAvatar, PersonAvatar } from './parts.jsx';
 // Admin and superadmin: every conversation, with deleted and edited messages shown as they were written
 export default function Monitor() {
   const [q, setQ] = useState(''), [open, setOpen] = useState(null);
+  const { data: me } = useMe(), qc = useQueryClient(), ask = useConfirm();
+  const erase = async () => {
+    if (!(await ask({ title: 'Erase this conversation?', message: 'The conversation and every message in it are permanently deleted from the database for everyone. This cannot be undone.', confirmText: 'Erase permanently', danger: true }))) return;
+    try { await api(`/chat/admin/conversations/${open._id}`, { method: 'DELETE' }); toast.success('Conversation erased'); setOpen(null); qc.invalidateQueries({ queryKey: ['chat'] }); } catch (e) { toast.error(e.message); }
+  };
   const { items, total, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, sentinel } = useInfiniteList(['chat', 'admin', 'convs'], '/chat/admin/conversations', { q: useDebounced(q) }, 15);
   const name = (c) => (c.type === 'group' ? c.title : c.members.map((m) => m.fullName.split(' ')[0]).join(' ↔ '));
   return (
@@ -27,13 +35,13 @@ export default function Monitor() {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2"><span className="truncate text-sm font-bold">{name(c)}</span><span className="shrink-0 text-[11px] text-faint">{timeAgo(c.lastMessageAt)}</span></span>
               <span className={`block truncate text-xs ${c.last?.deleted ? 'text-red-700' : 'text-faint'}`}>{c.last ? `${c.last.deleted ? '(deleted) ' : ''}${c.last.text}` : 'No messages'}</span>
-              <span className="text-[11px] text-sub">{c.type === 'group' ? `${c.members.length} members` : 'Private'}</span>
+              <span className="text-[11px] text-sub">{c.type === 'group' ? `${c.members.length} members` : 'Private'}{c.pinned && ' · Pinned by staff'}{c.closed && ' · Deleted for everyone'}</span>
             </span><ArrowRight size={16} className="shrink-0 text-faint" />
           </button>
         ))}
         <ListFooter loading={isFetchingNextPage} hasNext={hasNextPage} onMore={fetchNextPage} sentinel={sentinel} count={items.length} />
       </div>
-      <Modal open={!!open} onClose={() => setOpen(null)} title={open ? name(open) : ''} wide>{open && <Thread conv={open} />}</Modal>
+      <Modal open={!!open} onClose={() => setOpen(null)} title={open ? name(open) : ''} wide>{open && <><Thread conv={open} />{me.role === 'superadmin' && <button className="btn mt-4 w-full border border-red-200 bg-red-50 text-red-800 hover:bg-red-100" onClick={erase}><Trash2 size={16} /> Erase conversation permanently</button>}</>}</Modal>
     </div>
   );
 }

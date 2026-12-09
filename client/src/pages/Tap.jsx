@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarX2, CreditCard, GraduationCap, LogIn, LogOut, ShieldAlert } from 'lucide-react';
+import { CalendarX2, CreditCard, GraduationCap, LogIn, LogOut, ShieldAlert, Lock, Monitor } from 'lucide-react';
 import { api, fmtClock } from '../lib/api.js';
 import Scanner from '../components/Scanner.jsx';
-import { Avatar, Logo, MediaBg } from '../components/ui.jsx';
+import { Avatar, Logo, MediaBg, Msg, PasswordInput } from '../components/ui.jsx';
 
 const SHOW_MS = 5000;
 const longDate = (d) => new Date(d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
-export default function Tap() {
+function TapStation({ onLocked }) {
   const [tap, setTap] = useState(null);
   const [now, setNow] = useState(new Date());
   const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: () => api('/settings'), staleTime: 60_000, refetchInterval: 5 * 60_000 });
@@ -17,7 +17,7 @@ export default function Tap() {
   const m = useMutation({
     mutationFn: (rfid) => api('/attendance/tap', { method: 'POST', body: { rfid } }),
     onSuccess: (d) => setTap({ ...d, key: `${Date.now()}-${Math.random()}` }),
-    onError: (e) => setTap({ error: e.message, ...e.data, key: `${Date.now()}-${Math.random()}` }),
+    onError: (e) => (e.data?.code === 'LOCKED' ? onLocked() : setTap({ error: e.message, ...e.data, key: `${Date.now()}-${Math.random()}` })),
   });
 
   // A new tap changes `tap`, which restarts this timer, so the previous pop-up never delays the new one.
@@ -37,7 +37,10 @@ export default function Tap() {
 
       <header className="relative flex flex-wrap items-center justify-between gap-3 p-6 sm:p-10">
         <Logo light />
-        {settings?.semester && <span className="flex items-center gap-2 rounded-full bg-white/10 px-5 py-2 text-base font-semibold text-leaf ring-1 ring-white/20 backdrop-blur"><GraduationCap size={20} /> {settings.semester}</span>}
+        <div className="flex flex-wrap items-center gap-3">
+          {(settings?.current?.quarter || settings?.current?.semester) && <span className="flex items-center gap-2 rounded-full bg-white/10 px-5 py-2 text-base font-semibold text-leaf ring-1 ring-white/20 backdrop-blur"><GraduationCap size={20} /> {[settings.current.quarter, settings.current.semester].filter(Boolean).join(' · ')}</span>}
+          <button onClick={async () => { await api('/attendance/tap/lock', { method: 'POST' }).catch(() => {}); onLocked(); }} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-mist ring-1 ring-white/20 backdrop-blur hover:bg-white/20"><Lock size={16} /> Lock</button>
+        </div>
       </header>
 
       <main className="relative mx-auto flex min-h-[calc(100vh-130px)] max-w-4xl flex-col items-center justify-center px-6 pb-16 text-center">
@@ -91,4 +94,47 @@ export default function Tap() {
       </AnimatePresence>
     </div>
   );
+}
+
+// The tap station only runs on a PC or laptop screen (vertical is fine), never a phone or tablet
+const bigScreen = () => {
+  const s = Math.min(screen.width, screen.height), l = Math.max(screen.width, screen.height);
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && matchMedia('(any-pointer: fine)').matches && s >= 700 && l >= 1000;
+};
+function Gate({ icon: I, title, children }) {
+  return (
+    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-ink p-4 text-white">
+      <MediaBg name="tap" className="inset-0" /><div className="absolute inset-0 bg-ink/80" />
+      <div className="relative w-full max-w-md rounded-3xl border border-white/20 bg-ink/80 p-6 text-center shadow-2xl backdrop-blur-xl sm:p-8">
+        <Logo light className="mb-6 justify-center" />
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-leaf text-ink"><I size={28} /></span>
+        <h1 className="mt-5 font-display text-4xl font-bold">{title}</h1>{children}
+      </div>
+    </div>
+  );
+}
+
+export default function Tap() {
+  const qc = useQueryClient();
+  const { data: st, isLoading } = useQuery({ queryKey: ['tap', 'status'], queryFn: () => api('/attendance/tap/status'), staleTime: 0 });
+  const [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['tap', 'status'] });
+  const unlock = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await api('/attendance/tap/unlock', { method: 'POST', body: { password: pw } }); setPw(''); await refresh(); } catch (er) { setErr(er.message); }
+    setBusy(false);
+  };
+  if (isLoading) return <div className="grid min-h-screen place-items-center bg-ink text-sage">Loading…</div>;
+  if (!bigScreen() || st?.deviceOk === false) return <Gate icon={Monitor} title="PC or laptop only"><p className="mt-3 text-sage">The tap station only works on a PC or laptop screen, not on phones or tablets. Open this page on the station computer.</p></Gate>;
+  if (!st?.configured) return <Gate icon={Lock} title="Tap station is locked"><p className="mt-3 text-sage">The superadmin needs to set the tap station password in Settings before it can be used.</p></Gate>;
+  if (!st.unlocked) return (
+    <Gate icon={Lock} title="Enter the station password">
+      <form onSubmit={unlock} className="mt-5 space-y-3 text-left">
+        <PasswordInput autoFocus required value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Station password" autoComplete="off" />
+        <Msg>{err}</Msg>
+        <button className="btn btn-primary w-full" disabled={busy}>{busy ? 'Checking…' : 'Unlock tap station'}</button>
+      </form>
+    </Gate>
+  );
+  return <TapStation onLocked={refresh} />;
 }

@@ -10,7 +10,7 @@ import { PersonAvatar, roleLabel } from './parts.jsx';
 
 const ACK = 'campuscheck-chat-ack';
 
-export default function NewChat({ open, onClose, onOpenConv }) {
+export default function NewChat({ open, onClose, onOpenConv, me }) {
   const qc = useQueryClient(), ask = useConfirm();
   const [mode, setMode] = useState('private'), [q, setQ] = useState(''), [picked, setPicked] = useState([]), [title, setTitle] = useState('');
   useEffect(() => { if (open) { setMode('private'); setQ(''); setPicked([]); setTitle(''); } }, [open]);
@@ -38,6 +38,7 @@ export default function NewChat({ open, onClose, onOpenConv }) {
   return (
     <Modal open={open} onClose={onClose} title="New conversation" wide>
       <p className="mb-3 flex items-start gap-2 rounded-2xl bg-amber-100 p-3 text-xs font-medium text-amber-900"><ShieldAlert size={16} className="mt-0.5 shrink-0" /> Admins can read all messages, including deleted ones.</p>
+      {['admin', 'superadmin'].includes(me.role) && <p className="mb-3 rounded-2xl bg-soft p-3 text-xs font-medium text-sub">Messages you start are pinned at the top of the person's chats, and only an admin can delete them.</p>}
       <Chips value={mode} onChange={(m) => { setMode(m); setPicked([]); }} options={[['private', 'Private chat'], ['group', 'Group chat']]} />
       {mode === 'group' && <div className="mt-3"><Field label="Group name"><input className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Grade 10 - Section A" /></Field></div>}
       {picked.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{picked.map((u) => <span key={u._id} className="flex items-center gap-1 rounded-full bg-soft py-1 pl-3 pr-1.5 text-xs font-semibold">{u.fullName}<button aria-label={`Remove ${u.fullName}`} onClick={() => choose(u)} className="rounded-full p-0.5 hover:bg-sage/40"><X size={12} /></button></span>)}</div>}

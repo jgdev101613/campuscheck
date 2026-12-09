@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarRange, Database, Download, FlaskConical, GraduationCap, Plus, Star, Trash2, Upload } from 'lucide-react';
+import { CalendarRange, Database, Download, FlaskConical, GraduationCap, Lock, Plus, Star, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, qs, useMe } from '../lib/api.js';
 import { useSettings } from '../lib/hooks.js';
 import { systemName } from '../lib/academic.js';
 import { ATT_COLS, USER_COLS, USER_PDF_COLS, downloadCsv, downloadJson, downloadPdf, flatAtt, flatUsers } from '../lib/exporters.js';
 import { useConfirm } from './Confirm.jsx';
-import { Field, IconBtn, Section, Switch } from './ui.jsx';
+import { Field, IconBtn, Msg, PasswordInput, Section, Switch } from './ui.jsx';
 
 const SYS = ['quarter', 'semester'];
 const thisYear = new Date().getFullYear();
@@ -142,6 +142,28 @@ export function TestingSection() {
         <p className="text-sm text-sub">When on, every RFID scan screen (tap station and ID Cards) shows a typing field so you can enter a card ID without a reader. Turn it off for normal use.</p>
         <Switch on={!!s?.testMode} onChange={(v) => m.mutate(v)} label="Testing mode" />
       </div>
+    </Section>
+  );
+}
+
+export function TapPasswordSection() {
+  const qc = useQueryClient();
+  const { data: st } = useQuery({ queryKey: ['tap', 'status'], queryFn: () => api('/attendance/tap/status'), staleTime: 0 });
+  const [f, setF] = useState({ password: '', confirm: '' });
+  const m = useMutation({
+    mutationFn: () => api('/settings/tap-password', { method: 'PATCH', body: { password: f.password } }),
+    onSuccess: () => { toast.success('Tap station password saved. Every station must unlock again.'); setF({ password: '', confirm: '' }); qc.invalidateQueries({ queryKey: ['tap'] }); },
+  });
+  const bad = f.confirm && f.confirm !== f.password;
+  return (
+    <Section icon={Lock} title="Tap station password" subtitle={st?.configured ? 'Password is set' : 'Not set: the tap station stays locked'}>
+      <p className="mb-4 text-sm text-sub">The tap station asks for this password before it works, and only runs on a PC or laptop. Changing it locks every station until the new password is entered.</p>
+      <form className="max-w-sm space-y-4" onSubmit={(e) => { e.preventDefault(); if (!bad) m.mutate(); }}>
+        <Field label={st?.configured ? 'New password' : 'Password'} hint="At least 6 characters."><PasswordInput required minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></Field>
+        <Field label="Confirm password"><PasswordInput required value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} autoComplete="new-password" /></Field>
+        <Msg>{bad ? 'Passwords do not match.' : m.error?.message}</Msg>
+        <button className="btn btn-primary" disabled={m.isPending || !!bad}>{st?.configured ? 'Change password' : 'Set password'}</button>
+      </form>
     </Section>
   );
 }

@@ -73,9 +73,11 @@ export const currentFor = (u, ac) => { const s = systemOf(u, ac); return s ? ac.
 /* ---------- messaging ---------- */
 const memberSchema = new Schema({
   user: { type: String, required: true },
-  state: { type: String, enum: ['active', 'invited', 'declined'], default: 'active' },
+  state: { type: String, enum: ['active', 'invited', 'declined', 'left'], default: 'active' },
   role: { type: String, default: 'member' },
   hidden: { type: Boolean, default: false }, // "deleted" on this person's side only
+  archived: { type: Boolean, default: false },
+  muted: { type: Boolean, default: false },
   deletedAt: Date, // messages before this are hidden for them
   lastReadAt: { type: Date, default: () => new Date(0) },
   invitedBy: String,
@@ -83,10 +85,12 @@ const memberSchema = new Schema({
 export const Conversation = model('Conversation', new Schema({
   type: { type: String, enum: ['private', 'group'], required: true },
   title: String, createdBy: String,
+  pinned: { type: Boolean, default: false }, // started by an admin: pinned on top, only staff can delete it
+  closed: { type: Boolean, default: false }, // deleted for everyone by staff (kept for monitoring)
   pairKey: { type: String, unique: true, sparse: true },
   members: [memberSchema],
   lastMessageAt: { type: Date, default: Date.now, index: true },
-  last: { id: String, text: String, sender: String, deleted: Boolean },
+  last: { id: String, text: String, sender: String, deleted: Boolean, system: Boolean },
 }, { timestamps: true }));
 const messageSchema = new Schema({
   conv: { type: Schema.Types.ObjectId, ref: 'Conversation', required: true },
@@ -95,6 +99,7 @@ const messageSchema = new Schema({
   reactions: { type: [new Schema({ user: String, type: String }, { _id: false })], default: [] },
   history: { type: [new Schema({ text: String, at: Date }, { _id: false })], default: [] }, // earlier versions, visible to admins
   editedAt: Date,
+  system: String, // joined | declined | left: shown as a notice in the chat
   deleted: { type: Boolean, default: false }, // unsent: hidden from members, kept for admins
 }, { timestamps: true });
 messageSchema.index({ conv: 1, _id: -1 });

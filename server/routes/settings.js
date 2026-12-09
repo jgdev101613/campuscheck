@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { Semester, User, TERMS, LEVELS, getAcademic, setSetting } from '../models.js';
+import bcrypt from 'bcryptjs';
+import { Semester, Setting, User, TERMS, LEVELS, getAcademic, setSetting } from '../models.js';
 import { admin, superOnly, fail, str } from '../middleware.js';
 
 const r = Router();
@@ -47,6 +48,15 @@ r.delete('/semesters/:id', admin, async (req, res) => {
   if (used) return fail(res, 409, `${used} user(s) are still on ${s.name}. Move them first.`);
   await s.deleteOne();
   res.json(await payload());
+});
+
+// Superadmin only: password that unlocks the tap station. Changing it locks every station again.
+r.patch('/tap-password', superOnly, async (req, res) => {
+  const pw = str(req.body.password);
+  if (pw.length < 6) return fail(res, 400, 'Use at least 6 characters.');
+  await setSetting('tapPassword', await bcrypt.hash(pw, 12));
+  await setSetting('tapVersion', (parseInt((await Setting.findOne({ key: 'tapVersion' }))?.value) || 0) + 1);
+  res.json({ ok: true });
 });
 
 // Superadmin only: shows typing fields for every RFID scan screen

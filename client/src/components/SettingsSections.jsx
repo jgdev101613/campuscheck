@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Eye, History, KeyRound, MessageSquareLock } from 'lucide-react';
+import { Bell, Eye, History, KeyRound, MessageSquareLock, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, fmt, useMe } from '../lib/api.js';
 import { useInfiniteList } from '../lib/hooks.js';
 import { WIDGETS, useWidgets } from '../lib/widgets.jsx';
 import { disablePush, enablePush, pushActive, pushSupported, testNotification } from '../lib/push.js';
 import { ThemeSwitch } from '../lib/theme.jsx';
-import { Field, ListFooter, ListSkeleton, Msg, PasswordInput, Section, Switch } from './ui.jsx';
+import { Field, ListFooter, ListSkeleton, MediaImage, Msg, PasswordInput, Section, Switch } from './ui.jsx';
 
 export function PreferencesSection({ admin }) {
   const { on, set, setAll, hidden } = useWidgets();
@@ -117,3 +117,31 @@ function LogList() {
   </>);
 }
 export const LogsSection = () => <Section icon={History} title="Sign-in activity" subtitle="Device and location of recent sign-ins"><LogList /></Section>;
+
+const IOS_STEPS = [
+  ['Open CampusCheck in Safari', 'It has to be Safari. Other browsers on iPhone cannot add apps to the Home Screen.'],
+  ['Tap the Share button', 'The square with an arrow pointing up, at the bottom (or top) of the screen.'],
+  ['Choose "Add to Home Screen"', 'Scroll down the list if you do not see it. This also creates the shortcut.'],
+  ['Tap "Add"', 'The CampusCheck icon now appears on your Home Screen. Open it from there, like any app.'],
+];
+export function InstallSection() {
+  return (
+    <Section icon={Smartphone} title="Install the app" subtitle="Add CampusCheck to your phone">
+      <p className="mb-1 text-sm font-bold text-head">iPhone and iPad</p>
+      <p className="mb-4 text-xs text-faint">Installing is also required to get notifications on iPhone.</p>
+      <ol className="grid gap-4 sm:grid-cols-2">
+        {IOS_STEPS.map(([t, d], i) => (
+          <li key={t} className="flex flex-col gap-3 rounded-2xl bg-page p-3">
+            <MediaImage name={`ios-install-${i + 1}`} alt={`iPhone step ${i + 1}: ${t}`} className="aspect-[9/16] max-h-80 w-full" />
+            <div className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest text-sm font-bold text-mist">{i + 1}</span><div><p className="text-sm font-semibold">{t}</p><p className="text-xs text-faint">{d}</p></div></div>
+          </li>
+        ))}
+      </ol>
+      <p className="mb-2 mt-7 text-sm font-bold text-head">Android</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-page p-4">
+        <div><p className="text-sm font-semibold">CampusCheck APK</p><p className="text-xs text-faint">A direct download for Android is on the way.</p></div>
+        <button className="btn btn-primary" disabled>Coming soon</button>
+      </div>
+    </Section>
+  );
+}

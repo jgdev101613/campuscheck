@@ -40,7 +40,7 @@ export default function Shell({ items }) {
   const loc = useLocation();
   const unread = useUnread();
   useRealtime(me);
-  const chatOn = me.role !== 'superadmin';
+  const chatOn = true;
   useChatSocket(me, chatOn);
   const chatUnread = useChatUnread(chatOn);
   useEffect(() => { const t = me.preferences?.theme; if (t && t !== (document.documentElement.classList.contains('dark') ? 'dark' : 'light')) applyTheme(t); }, [me.preferences?.theme]); // eslint-disable-line

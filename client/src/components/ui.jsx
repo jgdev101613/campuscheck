@@ -326,3 +326,29 @@ export const Switch = ({ on, onChange, label, disabled }) => (
     />
   </button>
 );
+
+// Shows /media/<name>.png (or jpg/webp). Until the file exists, a placeholder box is shown.
+export function MediaImage({ name, alt, className = "" }) {
+  const exts = ["png", "jpg", "jpeg", "webp"],
+    [i, setI] = useState(0);
+  if (i >= exts.length)
+    return (
+      <div
+        className={`grid place-items-center rounded-2xl border-2 border-dashed border-sage bg-soft p-3 text-center text-xs font-semibold text-faint ${className}`}
+      >
+        <span>
+          Screenshot goes here
+          <br />
+          <span className="font-normal">client/public/media/{name}.png</span>
+        </span>
+      </div>
+    );
+  return (
+    <img
+      src={`/media/${name}.${exts[i]}`}
+      alt={alt}
+      onError={() => setI(i + 1)}
+      className={`rounded-2xl border border-sage/40 object-cover ${className}`}
+    />
+  );
+}

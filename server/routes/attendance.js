@@ -1,13 +1,32 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
-import { User, Attendance, getAcademic, currentFor } from '../models.js';
+import { User, Attendance, Setting, getAcademic, currentFor } from '../models.js';
 import { auth, admin, fail, str, pick, escapeRegex, paging, dateRange } from '../middleware.js';
 
 const r = Router();
 const tapLimiter = rateLimit({ windowMs: 10 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
+/* ---- Tap station lock: a PC/laptop must be unlocked with the password the superadmin sets ---- */
+const setting = async (k) => (await Setting.findOne({ key: k }))?.value;
+const mobile = (req) => /Mobile|Android|iPhone|iPad|iPod/i.test(req.get('user-agent') || '');
+const tapOk = async (req) => { try { const p = jwt.verify(req.cookies.tap, process.env.JWT_SECRET); return !!p.tap && String(p.v) === String((await setting('tapVersion')) || '0'); } catch { return false; } };
+const unlockLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+r.get('/tap/status', async (req, res) => res.json({ configured: !!(await setting('tapPassword')), unlocked: await tapOk(req), deviceOk: !mobile(req) }));
+r.post('/tap/unlock', unlockLimiter, async (req, res) => {
+  if (mobile(req)) return fail(res, 403, 'The tap station only runs on a PC or laptop.');
+  const hash = await setting('tapPassword');
+  if (!hash) return fail(res, 409, 'The superadmin has not set a tap station password yet.');
+  if (!(await bcrypt.compare(str(req.body.password), hash))) return fail(res, 401, 'Wrong password.');
+  res.cookie('tap', jwt.sign({ tap: true, v: (await setting('tapVersion')) || '0' }, process.env.JWT_SECRET, { expiresIn: '30d' }), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 30 * 864e5 });
+  res.json({ ok: true });
+});
+r.post('/tap/lock', (_req, res) => res.clearCookie('tap').json({ ok: true }));
+
 // Public: returns only what the pop-up needs
 r.post('/tap', tapLimiter, async (req, res) => {
+  if (mobile(req) || !(await tapOk(req))) return res.status(401).json({ code: 'LOCKED', message: 'The tap station is locked.' });
   const rfid = str(req.body.rfid);
   const user = rfid && (await User.findOne({ rfid }));
   if (!user || user.status !== 'verified') return fail(res, 404, 'This ID is not registered.');
